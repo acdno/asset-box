@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#111418" />
+  <title>Asset Tracker</title>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <style>
+    :root {
+      --bg: #111418;
+      --card: #1c2128;
+      --border: #2d333b;
+      --text: #ffffff;
+      --muted: #9da7b3;
+      --accent: #4c9aff;
+      --error: #ff6b6b;
+      --success: #3fb950;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 16px;
+    }
+
+    header {
+      margin: 8px 0 20px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      margin: 0 0 4px;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 0;
+    }
+
+    .status {
+      color: var(--muted);
+      font-size: 0.95rem;
+      padding: 24px 8px;
+      text-align: center;
+    }
+
+    .message {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      text-align: center;
+      color: var(--muted);
+    }
+
+    .message.error {
+      border-color: var(--error);
+      color: var(--error);
+    }
+
+    .btn {
+      width: 100%;
+      background: var(--accent);
+      border: none;
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 600;
+      padding: 14px;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    .btn:active {
+      opacity: 0.85;
+    }
+
+    .btn-secondary {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .home-count {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin: 12px 0 24px;
+    }
+
+    .home-count strong {
+      display: block;
+      color: var(--text);
+      font-size: 2.4rem;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+
+    #qrReader {
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .scanner-hint {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+    }
+
+    /* Debug box — shows the raw scanned value; remove when no longer needed. */
+    .debug-box {
+      background: #2b2200;
+      border: 1px solid #c9a227;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.85rem;
+      color: #ffd866;
+      word-break: break-all;
+      white-space: pre-wrap;
+    }
+
+    .debug-box .debug-label {
+      display: block;
+      color: #c9a227;
+      font-size: 0.7rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .view-title {
+      font-size: 1.15rem;
+      margin: 4px 0 16px;
+    }
+
+    .list-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      padding: 14px 16px;
+      margin-bottom: 10px;
+      font-size: 1.05rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .list-btn:active {
+      opacity: 0.85;
+    }
+
+    .list-count {
+      color: var(--muted);
+      font-size: 0.85rem;
+      flex-shrink: 0;
+    }
+
+    .room-header {
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin: 20px 0 10px;
+    }
+
+    .btn-verify {
+      width: 100%;
+      margin-top: 14px;
+      background: transparent;
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      color: var(--accent);
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 10px;
+      cursor: pointer;
+    }
+
+    .btn-verify:active {
+      opacity: 0.85;
+    }
+
+    .verify-msg {
+      border-radius: 12px;
+      padding: 22px 18px;
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+
+    .verify-msg.ok {
+      background: rgba(63, 185, 80, 0.12);
+      border: 1px solid var(--success);
+      color: var(--success);
+    }
+
+    .verify-msg.bad {
+      background: rgba(255, 107, 107, 0.12);
+      border: 1px solid var(--error);
+      color: var(--error);
+    }
+
+    .result-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+
+    .result-label {
+      font-size: 1.4rem;
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .result-id {
+      font-size: 0.8rem;
+      color: var(--accent);
+      font-weight: 600;
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    .result-fields {
+      margin-top: 14px;
+    }
+
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .result-key {
+      color: var(--muted);
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    .result-val {
+      text-align: right;
+      word-break: break-word;
+    }
+
+    .spinner {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      margin: 0 auto 12px;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .pin-screen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 10;
+    }
+
+    .pin-card {
+      width: 100%;
+      max-width: 340px;
+      text-align: center;
+    }
+
+    .pin-card h2 {
+      font-size: 1.2rem;
+      margin: 0 0 6px;
+    }
+
+    .pin-card p {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin: 0 0 20px;
+    }
+
+    .pin-input {
+      width: 100%;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 1.5rem;
+      letter-spacing: 0.3em;
+      text-align: center;
+      padding: 14px;
+      margin-bottom: 12px;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .pin-input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* Hide number spinners */
+    .pin-input::-webkit-outer-spin-button,
+    .pin-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .pin-submit {
+      width: 100%;
+      background: var(--accent);
+      border: none;
+      border-radius: 12px;
+      color: #ffffff;
+      font-size: 1.05rem;
+      font-weight: 600;
+      padding: 14px;
+      cursor: pointer;
+    }
+
+    .pin-submit:active {
+      opacity: 0.85;
+    }
+
+    .pin-error {
+      color: var(--error);
+      font-size: 0.9rem;
+      margin-top: 14px;
+      min-height: 1.2em;
+    }
+
+    .topbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      gap: 8px;
+      padding: 10px 12px;
+      background: rgba(17, 20, 24, 0.95);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border-bottom: 1px solid var(--border);
+      z-index: 5;
+    }
+
+    .topbar-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .topbar-btn:active {
+      opacity: 0.85;
+    }
+
+    /* When the top bar is visible, push content below it. */
+    body.has-topbar {
+      padding-top: 64px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar hidden" id="topbar">
+    <button class="topbar-btn" id="topbarBack" aria-label="Back">
+      <span aria-hidden="true">&#8592;</span> Back
+    </button>
+    <button class="topbar-btn" id="topbarHome">Home</button>
+  </div>
+
+  <div class="pin-screen" id="pinScreen">
+    <div class="pin-card">
+      <h2>Enter PIN</h2>
+      <p>Enter the PIN from your box label to view this shipment.</p>
+      <form id="pinForm">
+        <input
+          class="pin-input"
+          id="pinInput"
+          type="tel"
+          inputmode="numeric"
+          pattern="[0-9]*"
+          autocomplete="off"
+          maxlength="4"
+          placeholder="••••"
+          aria-label="PIN"
+        />
+        <button class="pin-submit" type="submit">Submit</button>
+        <div class="pin-error" id="pinError" role="alert"></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="content" class="hidden">
+    <header>
+      <h1>Asset Tracker</h1>
+      <p class="subtitle" id="subtitle"></p>
+    </header>
+
+    <main id="app">
+      <div class="status" id="loading">
+        <div class="spinner"></div>
+        Loading…
+      </div>
+
+      <div class="message error hidden" id="loadError"></div>
+
+      <!-- Home screen -->
+      <div class="screen hidden" id="screenHome">
+        <div class="home-count">
+          <strong id="deviceCount">0</strong>
+          devices in this shipment
+        </div>
+        <button class="btn" id="scanBtn">Scan Device</button>
+        <button class="btn btn-secondary hidden" id="browseFloorBtn">Browse by Floor</button>
+        <button class="btn btn-secondary hidden" id="browseBoxBtn">Browse by Box</button>
+      </div>
+
+      <!-- Scanner screen -->
+      <div class="screen hidden" id="screenScanner">
+        <p class="scanner-hint">Point the camera at the device QR code.</p>
+        <div id="qrReader"></div>
+        <div class="message error hidden" id="scannerError"></div>
+        <button class="btn btn-secondary" id="scannerHomeBtn">Home</button>
+      </div>
+
+      <!-- Result screen -->
+      <div class="screen hidden" id="screenResult">
+        <div class="debug-box" id="debugBox"></div>
+        <div id="resultBody"></div>
+        <button class="btn" id="scanAgainBtn">Scan Again</button>
+        <button class="btn btn-secondary" id="resultHomeBtn">Home</button>
+      </div>
+
+      <!-- Browse by Floor: floor list -->
+      <div class="screen hidden" id="screenFloorList">
+        <h2 class="view-title">Browse by Floor</h2>
+        <div id="floorListBody"></div>
+        <button class="btn btn-secondary" id="floorListHomeBtn">Home</button>
+      </div>
+
+      <!-- Browse by Floor: devices on a floor -->
+      <div class="screen hidden" id="screenFloorDetail">
+        <h2 class="view-title" id="floorDetailTitle"></h2>
+        <div id="floorDetailBody"></div>
+        <button class="btn btn-secondary" id="floorDetailBackBtn">Back</button>
+        <button class="btn btn-secondary" id="floorDetailHomeBtn">Home</button>
+      </div>
+
+      <!-- Browse by Box: box list -->
+      <div class="screen hidden" id="screenBoxList">
+        <h2 class="view-title">Browse by Box</h2>
+        <div id="boxListBody"></div>
+        <button class="btn btn-secondary" id="boxListHomeBtn">Home</button>
+      </div>
+
+      <!-- Browse by Box: devices in a box -->
+      <div class="screen hidden" id="screenBoxDetail">
+        <h2 class="view-title" id="boxDetailTitle"></h2>
+        <div id="boxDetailBody"></div>
+        <button class="btn btn-secondary" id="boxDetailBackBtn">Back</button>
+        <button class="btn btn-secondary" id="boxDetailHomeBtn">Home</button>
+      </div>
+
+      <!-- Scan-to-Verify result -->
+      <div class="screen hidden" id="screenVerify">
+        <div id="verifyBody"></div>
+        <button class="btn" id="verifyScanAgainBtn">Scan Again</button>
+        <button class="btn btn-secondary" id="verifyBackBtn">Back</button>
+        <button class="btn btn-secondary" id="verifyHomeBtn">Home</button>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const SHEET_ID = "1DQtU8kCwdCNI0g6Bf-Aaf-zrMkOwBxTnUiu4JTEIvuI";
+
+    const subtitle = document.getElementById("subtitle");
+    const loading = document.getElementById("loading");
+    const loadError = document.getElementById("loadError");
+
+    // Devices for the current shipment, populated by load().
+    let devices = [];
+
+    const screens = {
+      home: document.getElementById("screenHome"),
+      scanner: document.getElementById("screenScanner"),
+      result: document.getElementById("screenResult"),
+      floorList: document.getElementById("screenFloorList"),
+      floorDetail: document.getElementById("screenFloorDetail"),
+      boxList: document.getElementById("screenBoxList"),
+      boxDetail: document.getElementById("screenBoxDetail"),
+      verify: document.getElementById("screenVerify"),
+    };
+
+    const topbar = document.getElementById("topbar");
+
+    // Where the top-bar Back button goes from each screen. Screens not listed
+    // (e.g. home) hide the top bar entirely. Values are looked up lazily so
+    // the referenced functions just need to exist by the time a screen shows.
+    function backTargetFor(name) {
+      switch (name) {
+        case "floorDetail": return showFloorList;
+        case "boxDetail": return showBoxList;
+        default: return showHome;
+      }
+    }
+
+    // Show one of the post-load screens, hiding the others plus the
+    // loading/error states. Also manages the sticky top bar.
+    let topbarBackHandler = showHome;
+
+    function showScreen(name) {
+      loading.classList.add("hidden");
+      loadError.classList.add("hidden");
+      Object.keys(screens).forEach((key) => {
+        screens[key].classList.toggle("hidden", key !== name);
+      });
+
+      // The top bar shows on every screen except home.
+      const showBar = name !== "home";
+      topbar.classList.toggle("hidden", !showBar);
+      document.body.classList.toggle("has-topbar", showBar);
+      topbarBackHandler = backTargetFor(name);
+    }
+
+    function showLoadError(text) {
+      loading.classList.add("hidden");
+      Object.values(screens).forEach((el) => el.classList.add("hidden"));
+      topbar.classList.add("hidden");
+      document.body.classList.remove("has-topbar");
+      loadError.textContent = text;
+      loadError.classList.remove("hidden");
+    }
+
+    // Parse CSV text into an array of objects keyed by the first (header) row.
+    // Handles quoted fields, escaped quotes ("") and commas/newlines inside quotes.
+    function parseCSV(text) {
+      const rows = [];
+      let row = [];
+      let field = "";
+      let inQuotes = false;
+
+      for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+
+        if (inQuotes) {
+          if (char === '"') {
+            if (text[i + 1] === '"') {
+              field += '"';
+              i++;
+            } else {
+              inQuotes = false;
+            }
+          } else {
+            field += char;
+          }
+        } else if (char === '"') {
+          inQuotes = true;
+        } else if (char === ",") {
+          row.push(field);
+          field = "";
+        } else if (char === "\n" || char === "\r") {
+          // Handle CRLF: skip the \n following a \r
+          if (char === "\r" && text[i + 1] === "\n") i++;
+          row.push(field);
+          field = "";
+          rows.push(row);
+          row = [];
+        } else {
+          field += char;
+        }
+      }
+      // Push the final field/row if there's leftover content
+      if (field !== "" || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+
+      if (rows.length === 0) return [];
+
+      const headers = rows[0].map(h => h.trim());
+      const objects = [];
+      for (let r = 1; r < rows.length; r++) {
+        // Skip fully empty rows
+        if (rows[r].every(c => c.trim() === "")) continue;
+        const obj = {};
+        headers.forEach((header, idx) => {
+          obj[header] = (rows[r][idx] || "").trim();
+        });
+        objects.push(obj);
+      }
+      return objects;
+    }
+
+    // Map a parsed row to a normalized device object.
+    function toDevice(row) {
+      return {
+        id: row.id,
+        label: row.label,
+        box: row.box,
+        floor: row.floor,
+        room: row.room,
+        building: row.building,
+        notes: row.notes,
+      };
+    }
+
+    // ---- Data helpers ----
+
+    // Whether any device has a non-empty value for the given column.
+    function hasValues(key) {
+      return devices.some((d) => (d[key] || "").trim() !== "");
+    }
+
+    // Sorted, de-duplicated list of non-empty values for a column.
+    function uniqueValues(key) {
+      const seen = new Set();
+      const out = [];
+      devices.forEach((d) => {
+        const v = (d[key] || "").trim();
+        if (v && !seen.has(v)) {
+          seen.add(v);
+          out.push(v);
+        }
+      });
+      out.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      return out;
+    }
+
+    // Devices whose given column equals value (trimmed compare).
+    function devicesWhere(key, value) {
+      return devices.filter((d) => (d[key] || "").trim() === value);
+    }
+
+    // Group devices by a column. Returns [{ key, items }] with non-empty
+    // keys sorted first and empty-key devices last.
+    function groupBy(list, key) {
+      const map = new Map();
+      list.forEach((d) => {
+        const v = (d[key] || "").trim();
+        if (!map.has(v)) map.set(v, []);
+        map.get(v).push(d);
+      });
+      const keys = [...map.keys()].sort((a, b) => {
+        if (a === "") return 1;
+        if (b === "") return -1;
+        return a.localeCompare(b, undefined, { numeric: true });
+      });
+      return keys.map((k) => ({ key: k, items: map.get(k) }));
+    }
+
+    // ---- Home screen ----
+    const deviceCount = document.getElementById("deviceCount");
+    const browseFloorBtn = document.getElementById("browseFloorBtn");
+    const browseBoxBtn = document.getElementById("browseBoxBtn");
+
+    function showHome() {
+      stopScanner();
+      deviceCount.textContent = String(devices.length);
+      // Only offer browse views when the relevant column has data.
+      browseFloorBtn.classList.toggle("hidden", !hasValues("floor"));
+      browseBoxBtn.classList.toggle("hidden", !hasValues("box"));
+      showScreen("home");
+    }
+
+    // ---- Scanner screen ----
+    const scannerError = document.getElementById("scannerError");
+    let qrScanner = null;
+    let scanning = false;
+
+    // Scan mode: "lookup" (generic Scan Device) or "verify" (confirm a
+    // specific device from a browse view).
+    let scanMode = "lookup";
+    let verifyExpectedId = "";
+    let verifyExpectedLabel = "";
+    let verifyBackFn = null;
+
+    function startLookupScan() {
+      scanMode = "lookup";
+      startScanner();
+    }
+
+    function startVerifyScan(expectedId, expectedLabel, backFn) {
+      scanMode = "verify";
+      verifyExpectedId = expectedId || "";
+      verifyExpectedLabel = expectedLabel || "";
+      verifyBackFn = backFn || showHome;
+      startScanner();
+    }
+
+    async function startScanner() {
+      showScreen("scanner");
+      scannerError.classList.add("hidden");
+
+      if (!qrScanner) {
+        qrScanner = new Html5Qrcode("qrReader");
+      }
+
+      try {
+        scanning = true;
+        await qrScanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 250, height: 250 } },
+          onScanSuccess,
+          () => {} // ignore per-frame decode failures
+        );
+      } catch (err) {
+        scanning = false;
+        scannerError.textContent =
+          "Could not start the camera. Please allow camera access and try again.";
+        scannerError.classList.remove("hidden");
+      }
+    }
+
+    async function stopScanner() {
+      if (qrScanner && scanning) {
+        scanning = false;
+        try {
+          await qrScanner.stop();
+        } catch (err) {
+          /* already stopped */
+        }
+      }
+    }
+
+    function onScanSuccess(decodedText) {
+      if (!scanning) return; // guard against duplicate callbacks
+      stopScanner();
+
+      if (scanMode === "verify") {
+        showVerify(decodedText);
+        return;
+      }
+
+      // DEBUG: show the raw scanned value exactly as received, before lookup.
+      const debugBox = document.getElementById("debugBox");
+      debugBox.innerHTML = "";
+      const lbl = document.createElement("span");
+      lbl.className = "debug-label";
+      lbl.textContent = "Raw scanned value";
+      const val = document.createElement("span");
+      val.textContent = decodedText;
+      debugBox.appendChild(lbl);
+      debugBox.appendChild(val);
+
+      const value = decodedText.trim();
+      const device = devices.find((d) => (d.id || "").trim() === value);
+      showResult(device, value);
+    }
+
+    // ---- Shared UI builders ----
+    const resultBody = document.getElementById("resultBody");
+
+    // Fields to show on a device card, in order, after the label.
+    const RESULT_FIELDS = [
+      ["box", "Box"],
+      ["floor", "Floor"],
+      ["room", "Room"],
+      ["building", "Building"],
+      ["notes", "Notes"],
+    ];
+
+    function messageEl(text, isError) {
+      const div = document.createElement("div");
+      div.className = "message" + (isError ? " error" : "");
+      div.textContent = text;
+      return div;
+    }
+
+    function fieldRow(keyText, valText) {
+      const row = document.createElement("div");
+      row.className = "result-row";
+
+      const k = document.createElement("span");
+      k.className = "result-key";
+      k.textContent = keyText;
+
+      const v = document.createElement("span");
+      v.className = "result-val";
+      v.textContent = valText;
+
+      row.appendChild(k);
+      row.appendChild(v);
+      return row;
+    }
+
+    // Build a device card. opts:
+    //   exclude: [keys] to omit from the field rows
+    //   verify:  true to add a "Scan to Verify" button
+    //   backFn:  where verify should return after scanning
+    function deviceCard(device, opts = {}) {
+      const exclude = opts.exclude || [];
+      const card = document.createElement("div");
+      card.className = "result-card";
+
+      const label = document.createElement("div");
+      label.className = "result-label";
+      label.textContent = device.label || "(no label)";
+      card.appendChild(label);
+
+      if (device.id) {
+        const id = document.createElement("div");
+        id.className = "result-id";
+        id.textContent = device.id;
+        card.appendChild(id);
+      }
+
+      const fields = document.createElement("div");
+      fields.className = "result-fields";
+      RESULT_FIELDS.forEach(([key, labelText]) => {
+        if (exclude.includes(key)) return;
+        const val = device[key];
+        if (val && val.trim() !== "") {
+          fields.appendChild(fieldRow(labelText, val));
+        }
+      });
+      if (fields.children.length > 0) card.appendChild(fields);
+
+      if (opts.verify) {
+        const vbtn = document.createElement("button");
+        vbtn.className = "btn-verify";
+        vbtn.textContent = "Scan to Verify";
+        vbtn.addEventListener("click", () =>
+          startVerifyScan(device.id, device.label, opts.backFn)
+        );
+        card.appendChild(vbtn);
+      }
+
+      return card;
+    }
+
+    // List-item button for the floor/box list views.
+    function listButton(text, count, onClick) {
+      const b = document.createElement("button");
+      b.className = "list-btn";
+
+      const name = document.createElement("span");
+      name.textContent = text;
+
+      const c = document.createElement("span");
+      c.className = "list-count";
+      c.textContent = count + (count === 1 ? " device" : " devices");
+
+      b.appendChild(name);
+      b.appendChild(c);
+      b.addEventListener("click", onClick);
+      return b;
+    }
+
+    // ---- Scan result (generic Scan Device) ----
+    function showResult(device, scannedValue) {
+      resultBody.innerHTML = "";
+      if (!device) {
+        resultBody.appendChild(messageEl("Device not found in this shipment", true));
+      } else {
+        resultBody.appendChild(deviceCard(device, {}));
+      }
+      showScreen("result");
+    }
+
+    // ---- Browse by Floor ----
+    const floorListBody = document.getElementById("floorListBody");
+    const floorDetailBody = document.getElementById("floorDetailBody");
+    const floorDetailTitle = document.getElementById("floorDetailTitle");
+
+    function showFloorList() {
+      stopScanner();
+      floorListBody.innerHTML = "";
+      const floors = uniqueValues("floor");
+      if (floors.length === 0) {
+        floorListBody.appendChild(messageEl("No floor data available.", false));
+      } else {
+        floors.forEach((f) => {
+          floorListBody.appendChild(
+            listButton(f, devicesWhere("floor", f).length, () => showFloorDetail(f))
+          );
+        });
+      }
+      showScreen("floorList");
+    }
+
+    function showFloorDetail(floorValue) {
+      stopScanner();
+      floorDetailTitle.textContent = "Floor: " + floorValue;
+      floorDetailBody.innerHTML = "";
+      const list = devicesWhere("floor", floorValue);
+
+      // Group by room if any device on this floor has a room.
+      if (list.some((d) => (d.room || "").trim() !== "")) {
+        groupBy(list, "room").forEach(({ key, items }) => {
+          const header = document.createElement("div");
+          header.className = "room-header";
+          header.textContent = key ? "Room: " + key : "No room";
+          floorDetailBody.appendChild(header);
+          items.forEach((d) =>
+            floorDetailBody.appendChild(deviceCard(d, { exclude: ["floor", "room"] }))
+          );
+        });
+      } else {
+        list.forEach((d) =>
+          floorDetailBody.appendChild(deviceCard(d, { exclude: ["floor"] }))
+        );
+      }
+      showScreen("floorDetail");
+    }
+
+    // ---- Browse by Box ----
+    const boxListBody = document.getElementById("boxListBody");
+    const boxDetailBody = document.getElementById("boxDetailBody");
+    const boxDetailTitle = document.getElementById("boxDetailTitle");
+
+    function showBoxList() {
+      stopScanner();
+      boxListBody.innerHTML = "";
+      const boxes = uniqueValues("box");
+      if (boxes.length === 0) {
+        boxListBody.appendChild(messageEl("No box data available.", false));
+      } else {
+        boxes.forEach((bx) => {
+          boxListBody.appendChild(
+            listButton(bx, devicesWhere("box", bx).length, () => showBoxDetail(bx))
+          );
+        });
+      }
+      showScreen("boxList");
+    }
+
+    function showBoxDetail(boxValue) {
+      stopScanner();
+      boxDetailTitle.textContent = "Box: " + boxValue;
+      boxDetailBody.innerHTML = "";
+      devicesWhere("box", boxValue).forEach((d) =>
+        boxDetailBody.appendChild(deviceCard(d, { exclude: ["box"] }))
+      );
+      showScreen("boxDetail");
+    }
+
+    // ---- Scan-to-Verify result ----
+    const verifyBody = document.getElementById("verifyBody");
+
+    function showVerify(rawScanned) {
+      const scanned = rawScanned.trim();
+      const expected = (verifyExpectedId || "").trim();
+      const match = expected !== "" && scanned === expected;
+
+      verifyBody.innerHTML = "";
+
+      const msg = document.createElement("div");
+      msg.className = "verify-msg " + (match ? "ok" : "bad");
+      msg.textContent = match ? "Match confirmed" : "Wrong device";
+      verifyBody.appendChild(msg);
+
+      const card = document.createElement("div");
+      card.className = "result-card";
+      if (verifyExpectedLabel) {
+        const label = document.createElement("div");
+        label.className = "result-label";
+        label.textContent = verifyExpectedLabel;
+        card.appendChild(label);
+      }
+      const fields = document.createElement("div");
+      fields.className = "result-fields";
+      fields.appendChild(fieldRow("Expected ID", expected || "(none)"));
+      fields.appendChild(fieldRow("Scanned ID", rawScanned)); // raw, untrimmed
+      card.appendChild(fields);
+      verifyBody.appendChild(card);
+
+      showScreen("verify");
+    }
+
+    async function load() {
+      const params = new URLSearchParams(window.location.search);
+      const shipment = params.get("shipment");
+      // const pin = params.get("pin"); // reserved for later use
+
+      if (!shipment) {
+        subtitle.textContent = "";
+        showLoadError("No shipment specified. Please scan the QR code from your box label.");
+        return;
+      }
+
+      subtitle.textContent = "Shipment: " + shipment;
+
+      const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:csv&sheet=${shipment}`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const text = await res.text();
+        devices = parseCSV(text).map(toDevice);
+        showHome();
+      } catch (err) {
+        showLoadError("Could not load shipment data. Please check your connection and try again.");
+      }
+    }
+
+    // PIN gate — hardcoded for now; will be per-shipment later.
+    const CORRECT_PIN = "1234";
+
+    const pinScreen = document.getElementById("pinScreen");
+    const pinForm = document.getElementById("pinForm");
+    const pinInput = document.getElementById("pinInput");
+    const pinError = document.getElementById("pinError");
+    const content = document.getElementById("content");
+
+    pinForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (pinInput.value === CORRECT_PIN) {
+        pinError.textContent = "";
+        pinScreen.classList.add("hidden");
+        content.classList.remove("hidden");
+        load();
+      } else {
+        pinError.textContent = "Incorrect PIN. Please check your box label and try again.";
+        pinInput.value = "";
+        pinInput.focus();
+      }
+    });
+
+    // Bring up the number keyboard as soon as the page is ready.
+    pinInput.focus();
+
+    // ---- Navigation buttons ----
+    // Sticky top bar
+    document.getElementById("topbarBack").addEventListener("click", () => topbarBackHandler());
+    document.getElementById("topbarHome").addEventListener("click", showHome);
+
+    // Home / scan
+    document.getElementById("scanBtn").addEventListener("click", startLookupScan);
+    document.getElementById("scanAgainBtn").addEventListener("click", startLookupScan);
+    document.getElementById("scannerHomeBtn").addEventListener("click", showHome);
+    document.getElementById("resultHomeBtn").addEventListener("click", showHome);
+
+    // Browse entry points
+    browseFloorBtn.addEventListener("click", showFloorList);
+    browseBoxBtn.addEventListener("click", showBoxList);
+
+    // Browse by Floor nav
+    document.getElementById("floorListHomeBtn").addEventListener("click", showHome);
+    document.getElementById("floorDetailBackBtn").addEventListener("click", showFloorList);
+    document.getElementById("floorDetailHomeBtn").addEventListener("click", showHome);
+
+    // Browse by Box nav
+    document.getElementById("boxListHomeBtn").addEventListener("click", showHome);
+    document.getElementById("boxDetailBackBtn").addEventListener("click", showBoxList);
+    document.getElementById("boxDetailHomeBtn").addEventListener("click", showHome);
+
+    // Verify-result nav
+    document.getElementById("verifyScanAgainBtn").addEventListener("click", () =>
+      startVerifyScan(verifyExpectedId, verifyExpectedLabel, verifyBackFn)
+    );
+    document.getElementById("verifyBackBtn").addEventListener("click", () =>
+      (verifyBackFn || showHome)()
+    );
+    document.getElementById("verifyHomeBtn").addEventListener("click", showHome);
+  </script>
+</body>
+</html>
